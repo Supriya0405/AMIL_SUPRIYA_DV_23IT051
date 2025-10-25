@@ -1,0 +1,44 @@
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.preprocessing import LabelEncoder
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+from tensorflow.keras.optimizers import SGD
+from tensorflow.keras.utils import to_categorical
+import re
+  
+df = pd.read_csv('Tweets.csv')  # Assume a CSV file with 'tweet' and 'sentiment' columns
+
+def clean_text(text):
+    text = re.sub(r'http\S+', '', text)  # Remove URLs
+    text = re.sub(r'@\w+', '', text)     # Remove mentions
+    text = re.sub(r'#\w+', '', text)     # Remove hashtags
+    text = re.sub(r'[^A-Za-z\s]', '', text)  # Remove special characters
+    text = text.lower().strip()           # Lowercase and strip whitespace
+    return text
+df['clean_text'] = df['text'].apply(clean_text)
+
+vectorizer = CountVectorizer(max_features=5000)
+X = vectorizer.fit_transform(df['clean_text']).toarray()
+
+label_encoder = LabelEncoder()
+y = label_encoder.fit_transform(df['airline_sentiment'])
+y = to_categorical(y)
+
+X_train, X_test, y_train, y_test, text_train, text_test = train_test_split(X, y, df['clean_text'], test_size=0.2, random_state=42)
+model = Sequential()
+model.add(Dense(128, input_dim=X.shape[1], activation='relu'))
+model.add(Dense(64, activation='relu'))
+model.add(Dense(y.shape[1], activation='softmax'))
+
+optimizer = SGD(learning_rate=0.01, momentum=0.9)
+model.compile(loss='categorical_crossentropy', optimizer=optimizer, metrics=['accuracy'])
+
+model.fit(X_train, y_train, epochs=5, batch_size=32, validation_data=(X_test, y_test))
+
+loss, accuracy = model.evaluate(X_test, y_test)
+print('Test Accuracy:' ,round(accuracy*100,2),"%")
+
+

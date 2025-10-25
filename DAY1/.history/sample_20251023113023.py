@@ -1,0 +1,11 @@
+import numpy as np
+def step_function(x):
+    return 1 if x <= 0 else 0
+
+class Perceptron:
+    def __init__(self, input_size, learning_rate=0.1, epochs=10):
+        self.lr = learning_rate
+        self.epochs = epochs
+        self.weights = None
+        self.bias = None
+        
